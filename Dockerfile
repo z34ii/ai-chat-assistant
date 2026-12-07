@@ -10,8 +10,8 @@ RUN pip install --no-cache-dir --retries 5 --timeout 60 \
     -i https://pypi.tuna.tsinghua.edu.cn/simple \
     -r requirements.txt
 
-# 再复制代码
-COPY main.py .
+# 再复制代码（main.py 是后端，index.html 是前端网页，两个都要带上）
+COPY main.py index.html .
 
 # 声明容器对外暴露的端口（只是说明，真正映射靠 docker run -p）
 EXPOSE 8000

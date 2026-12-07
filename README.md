@@ -1,6 +1,6 @@
 # AI 对话助手
 
-一个前后端分离的 AI 对话应用：FastAPI 后端调用 DeepSeek 大模型，原生 HTML/CSS/JS 前端，支持多轮上下文记忆。
+一个 AI 对话 Web 应用：FastAPI 后端调用 DeepSeek 大模型并托管前端页面，原生 HTML/CSS/JS 界面，支持多轮上下文记忆，已容器化。
 
 ## 功能
 
@@ -10,6 +10,7 @@
 - 前端请求期间禁用输入，防止重复提交
 - 模型输出用 `textContent` 渲染，避免 XSS 注入
 - 健康检查接口，前端可显示后端连接状态
+- 后端直接托管前端页面，单个地址即可访问完整应用
 
 ## 技术栈
 
@@ -18,6 +19,7 @@
 | 前端 | 原生 HTML / CSS / JavaScript（无框架、无构建） |
 | 后端 | Python 3.14、FastAPI、Uvicorn |
 | 大模型 | DeepSeek API（通过 OpenAI SDK 调用） |
+| 部署 | Docker（镜像内含前后端，`-p` 映射端口，`--env-file` 注入密钥） |
 
 ## 目录结构
 
@@ -49,15 +51,15 @@ pip install -r requirements.txt
 DEEPSEEK_API_KEY=sk-你的key
 ```
 
-**3. 启动后端**
+**3. 启动服务**
 
 ```bash
 python -m uvicorn main:app --reload
 ```
 
-**4. 打开前端**
+**4. 打开浏览器**
 
-用浏览器直接打开 `index.html`。右上角显示「后端：已连接」即成功。
+访问 `http://127.0.0.1:8000` 即可使用。右上角显示「后端：已连接」即成功。
 
 > 后端窗口需保持运行。若 uvicorn 命令不在 PATH，用 `python -m uvicorn` 调用。
 
@@ -71,15 +73,28 @@ docker build -t ai-chat-assistant .
 docker run -d --name ai-chat -p 8010:8000 --env-file .env ai-chat-assistant
 ```
 
-容器把后端跑在 8010 端口。用 `curl http://127.0.0.1:8010/` 验证；前端需把 `index.html` 里的 `API` 常量改成 `http://127.0.0.1:8010`。
+启动后访问 `http://localhost:8010` 即可使用，镜像内已包含前端页面，无需另外打开文件。
 
-停止用 `docker stop ai-chat`，重新启动用 `docker start ai-chat`。
+```bash
+docker stop ai-chat     # 停止
+docker start ai-chat    # 再次启动
+```
+
+**代码改动后如何更新镜像**：容器一旦创建就绑定了当时的镜像，`restart` 不会换新镜像。必须重新构建并重建容器：
+
+```bash
+docker build -t ai-chat-assistant .      # ① 重新构建
+docker rm -f ai-chat                     # ② 删掉旧容器
+docker run -d --name ai-chat -p 8010:8000 --env-file .env ai-chat-assistant   # ③ 用新镜像起新容器
+```
 
 ## 接口说明
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/` | 健康检查 |
+| GET | `/` | 返回前端页面 `index.html` |
+| GET | `/health` | 健康检查 |
+| GET | `/info` | 服务信息：版本、当前会话数、历史上限 |
 | POST | `/chat` | 提问，返回 `{answer, turns}` |
 | POST | `/reset` | 清空指定会话的历史，只需传 `session_id` |
 
@@ -97,6 +112,8 @@ docker run -d --name ai-chat -p 8010:8000 --env-file .env ai-chat-assistant
 **多轮对话原理**：大模型本身无状态，不记得上一轮。后端为每个 `session_id` 维护一个 `messages` 列表，每轮把用户提问和模型回复都追加进去，再把完整历史一起发给模型，所以模型"看起来"记住了上下文。
 
 **为什么要做后端**：API Key 不能放在前端（浏览器 F12 即可看到），后端把 Key 藏在服务端，前端只调用自己的 `/chat` 接口。
+
+**容器里怎么访问界面**：容器没有桌面环境，无法弹窗。前端 `index.html` 由后端通过 `FileResponse` 一并提供，浏览器访问映射出的端口即可拿到完整页面，因此 Docker 运行时不再需要单独打开文件。前端 `API` 常量留空，意思是"沿用当前页面所在的地址和端口"，换端口或换服务器都无需改代码。
 
 **会话存储在内存**：`SESSIONS` 是普通字典，后端重启后会话丢失。生产环境应改用 Redis 或数据库。
 

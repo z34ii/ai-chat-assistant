@@ -9,14 +9,20 @@
 """
 
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from openai import OpenAI
 
 load_dotenv()
 KEY = os.getenv("DEEPSEEK_API_KEY")
+
+# index.html 就放在 main.py 旁边，用绝对路径找它，
+# 这样不管你在哪个目录启动服务都能找到文件
+BASE_DIR = Path(__file__).resolve().parent
 
 if not KEY or KEY.startswith("<"):
     print("错误：.env 里还没填 DEEPSEEK_API_KEY")
@@ -66,9 +72,30 @@ def get_history(session_id):
 
 
 @app.get("/")
-def root():
-    """健康检查：浏览器打开 http://127.0.0.1:8000/ 看到这句话就说明服务起来了"""
-    return {"status": "ok", "message": "后端已启动，接口在 /chat"}
+def index():
+    """首页：直接把 index.html 这个网页文件返回给浏览器。
+
+    以前你是「双击 index.html」打开网页；现在容器里没有桌面，
+    所以由后端把这个文件发给浏览器，你只要访问网址就行。
+    """
+    return FileResponse(BASE_DIR / "index.html")
+
+
+@app.get("/health")
+def health():
+    """健康检查：返回 JSON，说明服务活着"""
+    return {"status": "ok", "message": "后端已启动，接口在 /chat", "version": "v3"}
+
+
+@app.get("/info")
+def info():
+    """服务信息：返回当前版本和已存在的会话数"""
+    return {
+        "service": "ai-chat-assistant",
+        "version": "v3",
+        "sessions": len(SESSIONS),
+        "max_history": MAX_HISTORY,
+    }
 
 
 @app.post("/chat")

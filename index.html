@@ -138,8 +138,9 @@
 </div>
 
 <script>
-  // 后端地址：改成别的端口时只改这一处
-  const API = "http://127.0.0.1:8000";
+  // 后端地址：写空字符串 = "就用当前网页所在的地址和端口"
+  // 这样不管你映射到 8010 还是 8000、部署到哪台服务器，前端都不用改
+  const API = "";
 
   // 会话编号：每个浏览器随机生成一个，后端靠它区分"谁在跟谁聊"
   // 刷新页面会换新编号 = 自动开始一段新对话
@@ -187,7 +188,7 @@
   // 页面加载时探测后端是否在线
   async function checkHealth() {
     try {
-      const resp = await fetch(API + "/");
+      const resp = await fetch(API + "/health");
       const data = await resp.json();
       statusEl.textContent = "后端：已连接";
       console.log("健康检查通过：", data);
@@ -226,7 +227,7 @@
       }
     } catch (err) {
       waiting.className = "msg error";
-      waiting.textContent = "连不上后端，请确认 uvicorn 还在运行。\n" + err;
+      waiting.textContent = "连不上后端，请确认容器还在运行。\n" + err;
     }
 
     sendEl.disabled = false;
