@@ -42,6 +42,11 @@ class ChatRequest(BaseModel):
     session_id: str = "default"      # 不传就用默认会话
 
 
+class ResetRequest(BaseModel):
+    """清空会话只需要 session_id，不该强制传 question"""
+    session_id: str = "default"
+
+
 # ============ 会话存储：让后端记住上下文 ============
 # key = 会话编号，value = 这个会话的完整 messages 列表
 # 注意：存在内存里，后端一重启就全丢（生产环境要用数据库或 Redis）
@@ -99,8 +104,8 @@ def chat(req: ChatRequest):
 
 
 @app.post("/reset")
-def reset(req: ChatRequest):
+def reset(req: ResetRequest):
     """清空某个会话的历史，相当于「开始新对话」"""
     SESSIONS[req.session_id] = [SYSTEM_PROMPT]
-    return {"status": "cleared"}
+    return {"status": "cleared", "session_id": req.session_id}
 

@@ -24,6 +24,9 @@
 ```
 main.py             后端：FastAPI 服务 + 会话管理 + 调用大模型
 index.html          前端：聊天界面
+requirements.txt    依赖清单（固定版本）
+Dockerfile          容器镜像构建配置
+.dockerignore       不进镜像的文件（含 .env）
 chat.py             学习用：requests 版单次问答
 chat_loop.py        学习用：requests 版多轮对话（终端）
 chat_loop_sdk.py    学习用：OpenAI SDK 版多轮对话（终端）
@@ -35,7 +38,7 @@ chat_loop_sdk.py    学习用：OpenAI SDK 版多轮对话（终端）
 **1. 安装依赖**
 
 ```bash
-pip install fastapi uvicorn openai python-dotenv requests
+pip install -r requirements.txt
 ```
 
 **2. 配置 API Key**
@@ -58,15 +61,29 @@ python -m uvicorn main:app --reload
 
 > 后端窗口需保持运行。若 uvicorn 命令不在 PATH，用 `python -m uvicorn` 调用。
 
+## 用 Docker 运行
+
+```bash
+# 构建镜像
+docker build -t ai-chat-assistant .
+
+# 启动容器：Key 从 .env 外部注入，不进镜像
+docker run -d --name ai-chat -p 8010:8000 --env-file .env ai-chat-assistant
+```
+
+容器把后端跑在 8010 端口。用 `curl http://127.0.0.1:8010/` 验证；前端需把 `index.html` 里的 `API` 常量改成 `http://127.0.0.1:8010`。
+
+停止用 `docker stop ai-chat`，重新启动用 `docker start ai-chat`。
+
 ## 接口说明
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/` | 健康检查 |
 | POST | `/chat` | 提问，返回 `{answer, turns}` |
-| POST | `/reset` | 清空指定会话的历史 |
+| POST | `/reset` | 清空指定会话的历史，只需传 `session_id` |
 
-请求体示例：
+请求体示例（`/chat`）：
 
 ```json
 {
