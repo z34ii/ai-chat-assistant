@@ -29,9 +29,9 @@ index.html          前端：聊天界面
 requirements.txt    依赖清单（固定版本）
 Dockerfile          容器镜像构建配置
 .dockerignore       不进镜像的文件（含 .env）
-chat.py             学习用：requests 版单次问答
-chat_loop.py        学习用：requests 版多轮对话（终端）
-chat_loop_sdk.py    学习用：OpenAI SDK 版多轮对话（终端）
+chat.py             命令行示例：requests 单次问答
+chat_loop.py        命令行示例：requests 多轮对话
+chat_loop_sdk.py    命令行示例：OpenAI SDK 多轮对话
 .env.example        环境变量示例
 ```
 

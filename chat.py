@@ -15,7 +15,7 @@ headers = {
     "Content-Type": "application/json",
 }
 data = {
-    "model": "deepseek-flash",
+    "model": "deepseek-chat",
     "messages": [{"role": "user", "content": "你好，请用一句话介绍你自己"}],
 }
 

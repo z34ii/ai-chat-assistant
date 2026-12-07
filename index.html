@@ -138,54 +138,50 @@
 </div>
 
 <script>
-  // 后端地址：写空字符串 = "就用当前网页所在的地址和端口"
-  // 这样不管你映射到 8010 还是 8000、部署到哪台服务器，前端都不用改
+  // 后端地址留空：沿用当前页面的协议、主机和端口，换端口或换服务器都无需改代码
   const API = "";
 
-  // 会话编号：每个浏览器随机生成一个，后端靠它区分"谁在跟谁聊"
-  // 刷新页面会换新编号 = 自动开始一段新对话
+  // 会话编号：每个浏览器随机生成，后端据此隔离各会话；刷新页面即开始新对话
   const SESSION_ID = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   const messagesEl = document.getElementById("messages");
   const inputEl    = document.getElementById("question");
   const sendEl     = document.getElementById("send");
-  const clearEl    = document.getElementById("clear");   // ② 找到清空按钮
+  const clearEl    = document.getElementById("clear");
   const statusEl   = document.getElementById("status");
 
-  // 清空聊天区，并把那句提示语放回来
+  // 清空界面并通知后端清除该会话历史
   async function clearAll() {
-    messagesEl.innerHTML = "";              // 把聊天区里的所有气泡删掉
+    messagesEl.innerHTML = "";
 
-    const hint = document.createElement("div");   // 重新造一个提示
+    const hint = document.createElement("div");
     hint.className = "hint";
     hint.textContent = "问点什么吧，回车发送";
     messagesEl.appendChild(hint);
 
-    // 关键：也要通知后端清空历史，否则它还记得之前说过什么
     try {
       await fetch(API + "/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ session_id: SESSION_ID })
       });
-      console.log("后端会话已清空");
     } catch (err) {
       console.log("清空后端会话失败：", err);
     }
 
-    inputEl.focus();                        // 光标回到输入框
+    inputEl.focus();
   }
-  // 往聊天区追加一条消息。role 取 user / ai / error
+
+  // 追加一条消息，role 取 user / ai / error
   function addMessage(text, role) {
     const div = document.createElement("div");
     div.className = "msg " + role;
-    div.textContent = text;          // 用 textContent 而不是 innerHTML，防止注入
+    div.textContent = text;   // 用 textContent 而非 innerHTML，防止 XSS
     messagesEl.appendChild(div);
-    messagesEl.scrollTop = messagesEl.scrollHeight;   // 自动滚到底部
+    messagesEl.scrollTop = messagesEl.scrollHeight;
     return div;
   }
 
-  // 页面加载时探测后端是否在线
   async function checkHealth() {
     try {
       const resp = await fetch(API + "/health");
@@ -198,17 +194,16 @@
     }
   }
 
-  // 核心：发问题给后端，拿到回答显示出来
   async function send() {
     const question = inputEl.value.trim();
     if (!question) return;
 
     addMessage(question, "user");
     inputEl.value = "";
-    sendEl.disabled = true;                 // 请求期间禁用按钮，防止重复提交
+    sendEl.disabled = true;   // 请求期间禁用，防止重复提交
     inputEl.disabled = true;
 
-    const waiting = addMessage("思考中…", "ai");   // 先占位，拿到答案后替换
+    const waiting = addMessage("思考中…", "ai");
 
     try {
       const resp = await fetch(API + "/chat", {
@@ -237,9 +232,8 @@
   }
 
   sendEl.addEventListener("click", send);
-  clearEl.addEventListener("click", clearAll);   // ③ 点清空 → 调 clearAll()
-  
-  // 回车发送
+  clearEl.addEventListener("click", clearAll);
+
   inputEl.addEventListener("keydown", function (e) {
     if (e.key === "Enter") send();
   });
