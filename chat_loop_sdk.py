@@ -44,10 +44,12 @@ while True:
 
     try:
         resp = client.chat.completions.create(
-            model="deepseek-chat",
+            model="deepseek-flash",
             messages=messages,
             timeout=60,
             stream=False,
+            reasoning_effort="high",
+            extra_body={"thinking": {"type": "enabled"}},
         )
     except Exception as e:
         print("请求失败：", type(e).__name__, "-", e, "\n")
